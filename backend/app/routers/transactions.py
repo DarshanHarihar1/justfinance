@@ -45,6 +45,11 @@ async def export_transactions_csv(
 ) -> StreamingResponse:
     start = _parse_date_param(from_date)
     end = _parse_date_param(to_date)
+    if start is not None and end is not None and start > end:
+        raise unprocessable(
+            "invalid_date_range",
+            f"from ({from_date}) must not be after to ({to_date}).",
+        )
     stamp = dt.date.today().isoformat()
     filename = f"transactions-{stamp}.csv"
     return StreamingResponse(

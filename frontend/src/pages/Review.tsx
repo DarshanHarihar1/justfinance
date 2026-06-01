@@ -68,9 +68,10 @@ export default function Review() {
         }));
       if (items.length === 0) throw new Error("No categories selected");
       await api.transactions.categorize({ items });
+      return items.length;
     },
-    onSuccess: () => {
-      toast.success(`${drafts.length} transactions categorized.`);
+    onSuccess: (savedCount) => {
+      toast.success(`${savedCount} transactions categorized.`);
       void queryClient.invalidateQueries({ queryKey: ["transactions"] });
       void queryClient.invalidateQueries({ queryKey: ["statements"] });
       void queryClient.invalidateQueries({

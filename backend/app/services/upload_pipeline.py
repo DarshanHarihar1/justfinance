@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import unprocessable
@@ -107,13 +107,24 @@ async def ingest_statement(
 
     await db.commit()
 
+    needs_review_count = int(
+        (
+            await db.execute(
+                select(func.count()).where(
+                    Transaction.statement_id == statement.id,
+                    Transaction.needs_review.is_(True),
+                )
+            )
+        ).scalar_one()
+    )
+
     return ParsedSummary(
         statement_id=statement.id,
         period_start=period_start,
         period_end=period_end,
         parsed_count=len(parsed.transactions),
         new_count=len(new_txns),
-        needs_review_count=sum(1 for r in results if r.needs_review),
+        needs_review_count=needs_review_count,
         warnings=warnings,
     )
 

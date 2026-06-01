@@ -19,4 +19,9 @@ def check_ask_rate_limit() -> None:
             "Too many questions. Try again in a minute.",
             retry_after=_ASK_WINDOW_SECONDS,
         )
-    _ASK_TIMESTAMPS.append(now)
+
+
+def record_ask_request() -> None:
+    """Record a successful ask after the LLM responds (failed attempts do not count)."""
+    check_ask_rate_limit()
+    _ASK_TIMESTAMPS.append(time.time())

@@ -26,6 +26,24 @@ def test_export_rejects_invalid_date(auth_client: TestClient) -> None:
     assert response.json()["detail"]["error"] == "invalid_date"
 
 
+def test_export_rejects_inverted_date_range(auth_client: TestClient) -> None:
+    response = auth_client.get(
+        "/api/transactions/export.csv",
+        params={"from": "2025-12-01", "to": "2025-01-01"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["error"] == "invalid_date_range"
+
+
+def test_trends_reject_partial_month_params(auth_client: TestClient) -> None:
+    response = auth_client.get(
+        "/api/analytics/trends/1",
+        params={"from": "2025-01"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["error"] == "invalid_date_range"
+
+
 @pytest.mark.usefixtures("requires_postgres")
 def test_trends_reject_invalid_month_range(auth_client: TestClient) -> None:
     categories = auth_client.get("/api/categories")
