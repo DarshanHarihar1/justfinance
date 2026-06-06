@@ -8,6 +8,7 @@ The design is the source of truth — start at [`design/README.md`](./design/REA
 and read [`design/00-architecture-overview.md`](./design/00-architecture-overview.md)
 before touching code.
 
+
 ## Status
 
 Phase 8 (deployment & polish) — done in code. Settings (categories, mappings,
