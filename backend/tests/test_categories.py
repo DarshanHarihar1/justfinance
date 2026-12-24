@@ -17,6 +17,23 @@ def test_cannot_delete_system_category(auth_client: TestClient) -> None:
     assert response.json()["error"] == "system_category"
 
 
+@pytest.mark.usefixtures("requires_postgres")
+def test_cannot_delete_category_with_move_to_itself(auth_client: TestClient) -> None:
+    created = auth_client.post(
+        "/api/categories",
+        json={"name": "Self Move Category", "color": "#000000", "icon": "🧪"},
+    )
+    assert created.status_code == 201
+    category_id = created.json()["id"]
+
+    response = auth_client.delete(f"/api/categories/{category_id}?move_to={category_id}")
+    assert response.status_code == 409
+    assert response.json()["error"] == "invalid_move_to"
+
+    categories = auth_client.get("/api/categories")
+    assert any(c["id"] == category_id for c in categories.json())
+
+
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("requires_postgres")
 async def test_delete_category_with_move_to(

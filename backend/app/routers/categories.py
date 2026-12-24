@@ -98,6 +98,11 @@ async def delete_category(
         raise not_found("category")
     if category.is_system:
         raise conflict("system_category", "System categories cannot be deleted.")
+    if move_to == category_id:
+        raise conflict(
+            "invalid_move_to",
+            "move_to must be a different category than the one being deleted.",
+        )
 
     txn_count = (
         await db.execute(
