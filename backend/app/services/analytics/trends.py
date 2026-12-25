@@ -41,13 +41,19 @@ async def get_trend(
     from_param: str | None = None,
     to_param: str | None = None,
 ) -> TrendOut:
-    category = await db.get(Category, category_id)
-    if category is None:
-        raise not_found("category")
-
-    if from_param and to_param:
+    if from_param or to_param:
+        if not from_param or not to_param:
+            raise unprocessable(
+                "invalid_date_range",
+                "Both from and to month parameters are required (YYYY-MM).",
+            )
         y0, m0 = _parse_month_param(from_param)
         y1, m1 = _parse_month_param(to_param)
+        if (y0, m0) > (y1, m1):
+            raise unprocessable(
+                "invalid_date_range",
+                f"from ({from_param}) must not be after to ({to_param}).",
+            )
         start, _ = month_bounds(y0, m0)
         _, end = month_bounds(y1, m1)
         month_keys = []
@@ -62,6 +68,10 @@ async def get_trend(
         month_keys = trailing_months(12)
         start, _ = month_bounds(month_keys[0][0], month_keys[0][1])
         _, end = month_bounds(month_keys[-1][0], month_keys[-1][1])
+
+    category = await db.get(Category, category_id)
+    if category is None:
+        raise not_found("category")
 
     raw = await trend_months(
         db, category_id=category_id, start=start, end=end

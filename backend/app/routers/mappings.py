@@ -82,7 +82,16 @@ async def patch_mapping(
     if mapping is None:
         raise not_found("mapping")
     if body.merchant_pattern is not None:
-        mapping.merchant_pattern = normalize(body.merchant_pattern)
+        pattern = normalize(body.merchant_pattern)
+        existing = await db.execute(
+            select(MerchantMapping).where(
+                MerchantMapping.merchant_pattern == pattern,
+                MerchantMapping.id != mapping_id,
+            )
+        )
+        if existing.scalar_one_or_none() is not None:
+            raise conflict("duplicate_pattern")
+        mapping.merchant_pattern = pattern
     if body.category_id is not None:
         category = await db.get(Category, body.category_id)
         if category is None:

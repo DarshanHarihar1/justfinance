@@ -17,7 +17,7 @@ from app.schemas.analytics import (
 from app.services.analytics.dashboard import get_dashboard
 from app.services.analytics.insights import answer_question, generate_insights
 from app.services.analytics.mom import get_mom
-from app.services.analytics.rate_limit import check_ask_rate_limit
+from app.services.analytics.rate_limit import check_ask_rate_limit, record_ask_request
 from app.services.analytics.trends import get_trend
 from app.services.llm.openrouter import OpenRouterClient
 
@@ -85,6 +85,7 @@ async def ask(
         month=body.month,
         year=body.year,
     )
+    record_ask_request()
     return AnswerOut(
         answer=answer,
         context_used=AskContext(

@@ -122,6 +122,11 @@ async def delete_category(
         )
 
     if move_to is not None:
+        if move_to == category_id:
+            raise conflict(
+                "invalid_move_to",
+                "move_to must be a different category than the one being deleted.",
+            )
         target = await db.get(Category, move_to)
         if target is None:
             raise not_found("target category")

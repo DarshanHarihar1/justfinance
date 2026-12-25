@@ -73,3 +73,16 @@ async def test_delete_category_with_move_to(
             )
         ).scalar_one()
         assert mapping.category_id == others.id
+
+
+@pytest.mark.usefixtures("requires_postgres")
+def test_delete_category_rejects_move_to_self(auth_client: TestClient) -> None:
+    created = auth_client.post(
+        "/api/categories",
+        json={"name": "Self Move Test", "color": "#111111", "icon": "🧪"},
+    )
+    assert created.status_code == 201
+    cat_id = created.json()["id"]
+    response = auth_client.delete(f"/api/categories/{cat_id}?move_to={cat_id}")
+    assert response.status_code == 409
+    assert response.json()["detail"]["error"] == "invalid_move_to"
