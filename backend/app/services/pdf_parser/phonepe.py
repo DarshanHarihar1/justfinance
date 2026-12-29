@@ -45,7 +45,7 @@ def parse_phonepe_pdf(pdf_bytes: bytes) -> ParsedStatement:
         raw = raw_text_from_pdf(pdf)
         rows = logical_rows_from_pdf(pdf)
     period_start, period_end, lines = split_period_and_scrub(rows)
-    transactions = _parse_transactions(lines)
+    transactions, failed_block_count = _parse_transactions(lines)
 
     if period_start is None and transactions:
         period_start = min(txn.date for txn in transactions)
@@ -56,17 +56,23 @@ def parse_phonepe_pdf(pdf_bytes: bytes) -> ParsedStatement:
         period_end=period_end,
         raw_text=raw,
         transactions=transactions,
+        failed_block_count=failed_block_count,
     )
 
 
-def _parse_transactions(rows: list[LogicalRow]) -> list[ParsedTransaction]:
+def _parse_transactions(
+    rows: list[LogicalRow],
+) -> tuple[list[ParsedTransaction], int]:
     blocks = _group_blocks(rows)
     transactions: list[ParsedTransaction] = []
+    failed_block_count = 0
     for block in blocks:
         parsed = _parse_block(block)
         if parsed is not None:
             transactions.append(parsed)
-    return transactions
+        else:
+            failed_block_count += 1
+    return transactions, failed_block_count
 
 
 def _group_blocks(rows: list[LogicalRow]) -> list[list[LogicalRow]]:

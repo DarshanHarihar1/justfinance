@@ -11,6 +11,8 @@ from unittest.mock import patch
 import pytest
 
 from app.services.pdf_parser import parse_phonepe_pdf
+from app.services.pdf_parser.phonepe import _parse_transactions
+from app.services.pdf_parser.types import LogicalRow
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "phonepe_sample.pdf"
 
@@ -101,6 +103,18 @@ def test_idempotent_on_reparse() -> None:
 def test_truncated_merchant(parsed) -> None:
     limi = [t for t in parsed.transactions if t.merchant_raw == "Zepto Marketplace Private Limi"]
     assert len(limi) == 1
+
+
+def test_parse_transactions_counts_unparseable_blocks() -> None:
+    rows = [
+        LogicalRow(date="May 1, 2026", detail="Paid to Cafe", amount="Debit INR 100.00"),
+        LogicalRow(date="", detail="Transaction ID : ABC123", amount=""),
+        # Malformed block: no transaction ID or amount, so it cannot parse.
+        LogicalRow(date="May 2, 2026", detail="Paid to Broken", amount=""),
+    ]
+    transactions, failed_block_count = _parse_transactions(rows)
+    assert len(transactions) == 1
+    assert failed_block_count == 1
 
 
 def test_no_outbound_http() -> None:

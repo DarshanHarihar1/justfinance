@@ -39,6 +39,9 @@ async def ingest_statement(
             "No transactions found. Is this a PhonePe Transaction Statement PDF?",
         )
 
+    if parsed.failed_block_count:
+        warnings.append(f"phonepe_parse_partial:{parsed.failed_block_count}")
+
     if len(parsed.raw_text) > 5000 and len(parsed.transactions) < 5:
         warnings.append("phonepe_parse_low_yield")
 

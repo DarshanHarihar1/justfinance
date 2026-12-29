@@ -33,3 +33,4 @@ class ParsedStatement:
     period_end: date | None
     raw_text: str
     transactions: list[ParsedTransaction]
+    failed_block_count: int = 0
